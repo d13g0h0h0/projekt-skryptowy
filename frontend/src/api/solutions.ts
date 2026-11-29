@@ -1,9 +1,12 @@
 import { request } from "./client.ts";
-import type { CreateSolutionInput, CreateVoteInput, Solution, SolutionId, Vote} from "./types.ts";
+import type { CreateSolutionInput, CreateVoteInput, Solution, SolutionId, Vote, TaskId} from "./types.ts";
 
 const endpoint = "/api/solutions/";
+const task_endpoint = "/api/tasks/"
 
 export const solutionsApi = {
+  getForTask: (id: TaskId) =>
+    request<Solution[]>(`${task_endpoint}${id}/solutions/`),
   update: (id: SolutionId, input: CreateSolutionInput) =>
     request<Solution>(`${endpoint}${id}/`, { method: 'PUT', body: input }),
   remove: (id: SolutionId) =>
