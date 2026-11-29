@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { type TaskId, tasksApi } from "@/api";
-import { computed, watch } from "vue";
+import { type TaskId, tasksApi, type Solution, solutionsApi } from "@/api";
+import { computed, watch,ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuth } from "@/stores/auth.ts";
 import { useTasks } from "@/stores/tasks.ts";
-import MarkdownIt from "markdown-it";
-import texmath from "markdown-it-texmath";
-import katex from "katex";
-import "katex/dist/katex.min.css";
-import DOMPurify from "dompurify";
+import SolutionTile from "@/components/SolutionTile.vue";
+import FullTaskTile from "@/components/FullTaskTile.vue";
 
 const router = useRouter();
 
@@ -21,21 +18,30 @@ const tasks = useTasks();
 
 const task = computed(() => tasks.cache[props.id]);
 
+const solutions = ref<Solution[]>([]);
+const solutionsLoading = ref(false);
+const solutionsError = ref(false);
+
+async function loadSolutions(id: TaskId) {
+  solutionsLoading.value = true;
+  solutionsError.value = false;
+  try {
+    solutions.value = await solutionsApi.getForTask(id);
+  } catch (error){
+    solutionsError.value = true;
+    console.error(error)
+  } finally {
+    solutionsLoading.value = false;
+  }
+}
+
 watch(
     () => props.id,
-    (id) => tasks.get(id, true),
+    (id) => {
+      tasks.get(id, true);
+      loadSolutions(id);
+    },
     { immediate: true }
-);
-
-const md = new MarkdownIt({ linkify: true, typographer: true }).use(texmath, {
-  engine: katex,
-  delimiters: "brackets",
-  katexOptions: { output: "html" },
-});
-const html = computed(
-    () => task.value
-        ? DOMPurify.sanitize(md.render(task.value.content))
-        : ""
 );
 
 async function deleteTask() {
@@ -63,7 +69,19 @@ async function deleteTask() {
       </div>
     </template>
     <h1>{{ task.title }}</h1>
-    <article v-html="html" />
+    
+    <FullTaskTile :task="task" class="mb-8" />
+    <section class="solutions">
+      <h2>Rozwiązania ({{ solutions.length }})</h2>
+
+      <p v-if="solutionsLoading">Ładowanie…</p>
+      <p v-else-if="solutionsError">Nie udało się pobrać rozwiązań.</p>
+      <p v-else-if="!solutions.length">Brak rozwiązań.</p>
+
+      <div v-else class="solutions-list">
+        <SolutionTile v-for="s in solutions" :key="s.id" :solution="s" />
+      </div>
+    </section>
   </template>
 
 </template>
@@ -72,7 +90,7 @@ async function deleteTask() {
 @reference "@/assets/main.css";
 
 h1 {
-  @apply text-2xl font-bold;
+  @apply text-2xl font-bold mt-5;
 }
 
 .toolbar {
@@ -82,5 +100,22 @@ h1 {
 .toolbar .toolbar-item {
   @apply py-1 px-3 mr-2 rounded-md border-none text-black bg-blue-200 hover:bg-blue-300;
 }
+
+.content :deep(ol) {
+  @apply list-decimal pl-6;
+}
+
+.content :deep(ul) {
+  @apply list-disc pl-6;
+}
+
+.content {
+  @apply mb-8
+}
+
+.solutions h2 { @apply mb-3 font-bold mb-3; }
+.solutions p { @apply mb-3; }
+
+
 
 </style>
