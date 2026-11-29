@@ -22,4 +22,6 @@ jobs:
           script: |
             set -e
             cd ~/app
+            export BACKEND_TAG=$(docker inspect --format '{{.Config.Image}}' app-backend-1 | cut -d: -f2)
+            echo "Seeding with tag: $BACKEND_TAG"
             docker compose run --rm -T backend python manage.py seed
