@@ -22,6 +22,20 @@ python manage.py runserver
 
 The API is available at `http://127.0.0.1:8000/api/tasks/`.
 
+## Run database seed
+
+After running:
+
+```
+python manage.py runserver
+```
+
+In a separate terminal run:
+
+```
+python manage.py seed
+```
+
 ## Run tests
 
 ```
