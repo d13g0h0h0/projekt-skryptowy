@@ -33,6 +33,12 @@ python manage.py runserver
 In a separate terminal run:
 
 ```
+python manage.py local_users_seed
+```
+
+And:
+
+```
 python manage.py seed
 ```
 
