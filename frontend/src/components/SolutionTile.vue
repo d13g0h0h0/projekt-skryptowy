@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Solution } from "@/api";
 import { renderMarkdown } from "@/utils/markdown";
+import VoteButtons from "@/components/VoteButtons.vue";
 
 defineProps<{ solution: Solution }>();
 </script>
@@ -9,7 +10,11 @@ defineProps<{ solution: Solution }>();
   <div class="tile">
     <div class="meta">
       <span>{{ solution.author.username }}</span>
-      <span>Ocena: {{ solution.score }}</span>
+      <VoteButtons
+        :solution-id="solution.id"
+        :score="solution.score"
+        :user-vote="solution.my_vote"
+      />
     </div>
 
     <div v-if="solution.content" class="markdown" v-html="renderMarkdown(solution.content)" />
