@@ -23,21 +23,21 @@ jobs:
       - name: Run seed on VPS
         uses: appleboy/ssh-action@v1
         env:
-          TARGET: ${{ inputs.target }}
+          SEED_TARGET: ${{ inputs.target }}
         with:
           host: ${{ secrets.VPS_HOST }}
           port: ${{ secrets.VPS_PORT }}
           username: ${{ secrets.VPS_USER || 'root' }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          envs: TARGET
+          envs: SEED_TARGET
           script: |
             set -e
             cd ~/app
             export BACKEND_TAG=$(docker inspect --format '{{.Config.Image}}' app-backend-1 | cut -d: -f2)
-            echo "Seeding '$TARGET' with tag: $BACKEND_TAG"
-            case "$TARGET" in
+            echo "Seeding '$SEED_TARGET' with tag: $BACKEND_TAG"
+            case "$SEED_TARGET" in
               tasks)  CMD=seed ;;
               admins) CMD=seed_admins ;;
-              *) echo "Unknown target: $TARGET"; exit 1 ;;
+              *) echo "Unknown target: $SEED_TARGET"; exit 1 ;;
             esac
             docker compose run --rm -T backend python manage.py "$CMD"
