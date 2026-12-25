@@ -4,6 +4,9 @@ import { ref, watch } from "vue";
 import TaskTile from "@/components/TaskTile.vue";
 import LoadingCircle from "@/components/LoadingCircle.vue";
 import { useAuth } from "@/stores/auth.ts";
+import { useRouter } from "vue-router";
+
+const router = useRouter();
 
 const auth = useAuth();
 
@@ -22,7 +25,7 @@ watch (
       error.value = null;
 
       if (!isLoggedIn) {
-        isLoading.value = false;
+        router.replace("/login");
         return;
       }
 
@@ -48,12 +51,12 @@ watch (
 </script>
 
 <template>
-  <h1>Nasze zadanka</h1>
+  <header class="banner">
+    <h1>Znajdź zadanie dla siebie</h1>
+    <p>Wybierz zadanie, rozwiąż je i zobacz, jak zrobili to inni.</p>
+  </header>
   <main>
     <LoadingCircle v-if="isLoading"/>
-    <p v-else-if="!auth.isLoggedIn">
-      Zaloguj się, aby zobaczyć zadania.
-    </p>
     <p v-else-if="error">{{ error }}</p>
     <template v-else>
       <TaskTile v-for="task in tasks" :task="task" :key="task.id"/>
@@ -65,11 +68,20 @@ watch (
 <style scoped>
 @reference "@/assets/main.css";
 
-h1 {
-  @apply text-2xl font-bold text-black
+ 
+.banner {
+  @apply my-6 rounded-xl bg-linear-to-r from-blue-200 to-blue-50 px-8 py-10 text-center;
 }
-
+ 
+h1 {
+  @apply text-3xl font-bold text-black;
+}
+ 
+.banner p {
+  @apply mt-2 text-gray-600;
+}
+ 
 main {
-  @apply flex-col content-stretch border-t-2 border-t-gray-200
+  @apply flex flex-col;
 }
 </style>
