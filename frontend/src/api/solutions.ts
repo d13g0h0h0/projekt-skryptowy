@@ -7,6 +7,8 @@ const task_endpoint = "/api/tasks/"
 export const solutionsApi = {
   getForTask: (id: TaskId) =>
     request<Solution[]>(`${task_endpoint}${id}/solutions/`),
+  create: (taskId: TaskId, input: CreateSolutionInput) =>
+    request<Solution>(`${task_endpoint}${taskId}/solutions/`, { method: 'POST', body: input }),
   update: (id: SolutionId, input: CreateSolutionInput) =>
     request<Solution>(`${endpoint}${id}/`, { method: 'PUT', body: input }),
   remove: (id: SolutionId) =>
