@@ -60,7 +60,7 @@ export type Solution = {
   parts?: SolutionPart[]
 };
 
-export type CreateSolutionInput = Pick<Solution, "content" | "parts">;
+export type CreateSolutionInput = Pick<Solution, "content"> & { parts?: CreateSolutionPartInput[] };
 
 export type RoleEnum = "student" | "teacher"
 

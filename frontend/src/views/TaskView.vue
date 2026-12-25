@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { type TaskId, tasksApi, type Solution, solutionsApi } from "@/api";
+import { type SolutionId, type TaskId, tasksApi, type Solution, solutionsApi } from "@/api";
 import { computed, watch,ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuth } from "@/stores/auth.ts";
 import { useTasks } from "@/stores/tasks.ts";
 import SolutionTile from "@/components/SolutionTile.vue";
+import SolutionEditor from "@/components/SolutionEditor.vue";
 import FullTaskTile from "@/components/FullTaskTile.vue";
 
 const router = useRouter();
@@ -21,6 +22,11 @@ const task = computed(() => tasks.cache[props.id]);
 const solutions = ref<Solution[]>([]);
 const solutionsLoading = ref(false);
 const solutionsError = ref(false);
+const solutionActionError = ref<string | null>(null);
+const deletingSolutionId = ref<SolutionId | null>(null);
+const canWriteSolutions = computed(() => auth.user?.scopes.includes("solutions:write") ?? false);
+const solutionEditorOpen = ref(false);
+const editingSolution = ref<Solution | null>(null);
 
 async function loadSolutions(id: TaskId) {
   solutionsLoading.value = true;
@@ -38,11 +44,42 @@ async function loadSolutions(id: TaskId) {
 watch(
     () => props.id,
     (id) => {
+      solutionEditorOpen.value = false;
+      editingSolution.value = null;
       tasks.get(id, true);
       loadSolutions(id);
     },
     { immediate: true }
 );
+
+function openSolutionEditor(solution: Solution | null = null) {
+  editingSolution.value = solution;
+  solutionEditorOpen.value = true;
+}
+
+function closeSolutionEditor() {
+  solutionEditorOpen.value = false;
+  editingSolution.value = null;
+}
+
+async function onSolutionSaved() {
+  closeSolutionEditor();
+  await loadSolutions(props.id);
+}
+
+async function deleteSolution(solution: Solution) {
+  deletingSolutionId.value = solution.id;
+  solutionActionError.value = null;
+  try {
+    await solutionsApi.remove(solution.id);
+    solutions.value = solutions.value.filter(({ id }) => id !== solution.id);
+  } catch (error) {
+    console.error(error);
+    solutionActionError.value = "Nie udało się usunąć rozwiązania.";
+  } finally {
+    deletingSolutionId.value = null;
+  }
+}
 
 async function deleteTask() {
   try {
@@ -72,14 +109,49 @@ async function deleteTask() {
     
     <FullTaskTile :task="task" class="mb-8" />
     <section class="solutions">
-      <h2>Rozwiązania ({{ solutions.length }})</h2>
+      <button
+        v-if="canWriteSolutions"
+        type="button"
+        class="add-solution"
+        @click="openSolutionEditor()"
+      >
+        <i class="pi pi-pen-to-square" />
+        <span class="add-solution-copy">
+          <strong>Dodaj swoje rozwiązanie</strong>
+          <span>Podziel się swoim pomysłem z innymi.</span>
+        </span>
+        <i class="pi pi-arrow-right add-solution-arrow" />
+      </button>
+
+      <div class="solutions-header">
+        <h2>Rozwiązania ({{ solutions.length }})</h2>
+      </div>
+
+      <SolutionEditor
+        v-if="solutionEditorOpen"
+        :key="editingSolution?.id ?? 'new'"
+        :task="task"
+        :solution="editingSolution ?? undefined"
+        @cancel="closeSolutionEditor"
+        @saved="onSolutionSaved"
+      />
+
+      <p v-if="solutionActionError" role="alert">{{ solutionActionError }}</p>
 
       <p v-if="solutionsLoading">Ładowanie…</p>
       <p v-else-if="solutionsError">Nie udało się pobrać rozwiązań.</p>
       <p v-else-if="!solutions.length">Brak rozwiązań.</p>
 
       <div v-else class="solutions-list">
-        <SolutionTile v-for="s in solutions" :key="s.id" :solution="s" />
+        <SolutionTile
+          v-for="s in solutions"
+          :key="s.id"
+          :solution="s"
+          :can-edit="canWriteSolutions && s.author.id === auth.user?.id"
+          :deleting="deletingSolutionId === s.id"
+          @edit="openSolutionEditor(s)"
+          @delete="deleteSolution(s)"
+        />
       </div>
     </section>
   </template>
@@ -116,6 +188,35 @@ h1 {
 .solutions h2 { @apply mb-3 font-bold mb-3; }
 .solutions p { @apply mb-3; }
 
+.solutions-header {
+  @apply mb-3 flex items-center justify-between gap-3;
+}
+
+.solutions-header h2 { @apply mb-0; }
+
+.add-solution {
+  @apply my-5 flex w-full items-center gap-4 rounded-xl border-0 bg-blue-50 px-4 py-4 text-left shadow-none transition hover:bg-blue-100;
+}
+
+.add-solution > i:first-child {
+  @apply text-4xl text-blue-600;
+}
+
+.add-solution-copy {
+  @apply flex flex-col;
+}
+
+.add-solution-copy strong {
+  @apply text-lg font-semibold text-blue-800;
+}
+
+.add-solution-copy > span {
+  @apply text-sm text-gray-600;
+}
+
+.add-solution .add-solution-arrow {
+  @apply ml-auto text-3xl text-blue-600;
+}
 
 
 </style>
