@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Task, tasksApi } from '@/api';
-import { ref, watch } from "vue";
+import { ref, watch, computed } from "vue";
 import TaskTile from "@/components/TaskTile.vue";
 import LoadingCircle from "@/components/LoadingCircle.vue";
 import { useAuth } from "@/stores/auth.ts";
@@ -15,6 +15,8 @@ const isLoading = ref<boolean>(true);
 const error = ref<string | null>(null);
 
 let requestId = 0;
+
+const canCreate = computed(() => auth.user?.scopes.includes('tasks:write'))
 
 watch (
     () => auth.isLoggedIn,
@@ -51,10 +53,18 @@ watch (
 </script>
 
 <template>
-  <header class="banner">
-    <h1>Znajdź zadanie dla siebie</h1>
-    <p>Wybierz zadanie, rozwiąż je i zobacz, jak zrobili to inni.</p>
-  </header>
+    <header class="banner">
+      <h1>{{ canCreate ? 'Przygotuj zadanie dla uczniów' : 'Znajdź zadanie dla siebie' }}</h1>
+      <p>
+        {{ canCreate
+          ? 'Dodaj nowe ćwiczenie lub przejrzyj te, które już są dostępne.'
+          : 'Wybierz zadanie, rozwiąż je i zobacz, jak zrobili to inni.' }}
+      </p>
+      <RouterLink v-if="canCreate" class="create-task" :to="{ name: 'taskCreate' }">
+        <i class="pi pi-pen-to-square text-5xl" aria-hidden="true" />
+        Dodaj zadanie
+      </RouterLink>
+    </header>
   <main>
     <LoadingCircle v-if="isLoading"/>
     <p v-else-if="error">{{ error }}</p>
@@ -80,7 +90,10 @@ h1 {
 .banner p {
   @apply mt-2 text-gray-600;
 }
- 
+
+.create-task {
+  @apply mt-6 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-blue-700 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600;
+}
 main {
   @apply flex flex-col;
 }

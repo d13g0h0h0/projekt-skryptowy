@@ -9,6 +9,13 @@ const routes = [
     component: HomeView,
   },
   {
+    path: '/task/create',
+    name: 'taskCreate',
+    component: () => import('@/views/TaskEditView.vue'),
+    props: true,
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/task/:id',
     name: 'task',
     component: () => import('@/views/TaskView.vue'),
